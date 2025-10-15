@@ -10,7 +10,9 @@
     "expo": "^54.0.1",
     "expo-sqlite": "~16.0.8",
     "react": "19.1.0",
+    "react-dom": "19.1.0",
     "react-native": "0.81.4",
+    "react-native-web": "^0.21.0",
     "typescript": "~5.9.2"
   },
   "name": "expo-sqlite-web",

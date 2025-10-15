@@ -1,32 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import {
-  SQLiteProvider,
-  useSQLiteContext,
-  type SQLiteDatabase,
-} from 'expo-sqlite';
-
-/**
- * The Item type represents a single item in database.
- */
-interface ItemEntity {
-  id: number;
-  done: boolean;
-  value: string;
-}
-
-//#region Components
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SQLiteProvider, useSQLiteContext } from "expo-sqlite";
 
 export default function App() {
   return (
-    <SQLiteProvider databaseName="db.db" onInit={migrateDbIfNeeded}>
+    <SQLiteProvider
+      databaseName="test.db"
+      assetSource={{ assetId: require("./assets/test.db") }}
+    >
       <Main />
     </SQLiteProvider>
   );
@@ -34,33 +15,7 @@ export default function App() {
 
 function Main() {
   const db = useSQLiteContext();
-  const [text, setText] = useState('');
-  const [todoItems, setTodoItems] = useState<ItemEntity[]>([]);
-  const [doneItems, setDoneItems] = useState<ItemEntity[]>([]);
-
-  const refetchItems = useCallback(() => {
-    async function refetch() {
-      await db.withExclusiveTransactionAsync(async () => {
-        setTodoItems(
-          await db.getAllAsync<ItemEntity>(
-            'SELECT * FROM items WHERE done = ?',
-            false
-          )
-        );
-        setDoneItems(
-          await db.getAllAsync<ItemEntity>(
-            'SELECT * FROM items WHERE done = ?',
-            true
-          )
-        );
-      });
-    }
-    refetch();
-  }, [db]);
-
-  useEffect(() => {
-    refetchItems();
-  }, []);
+  const [text, setText] = useState("");
 
   return (
     <View style={styles.container}>
@@ -70,9 +25,9 @@ function Main() {
         <TextInput
           onChangeText={(text) => setText(text)}
           onSubmitEditing={async () => {
-            await addItemAsync(db, text);
-            await refetchItems();
-            setText('');
+            // await addItemAsync(db, text);
+            // await refetchItems();
+            setText("");
           }}
           placeholder="what do you need to do?"
           style={styles.input}
@@ -83,121 +38,28 @@ function Main() {
       <ScrollView style={styles.listArea}>
         <View style={styles.sectionContainer}>
           <Text style={styles.sectionHeading}>Todo</Text>
-          {todoItems.map((item) => (
-            <Item
-              key={item.id}
-              item={item}
-              onPressItem={async (id) => {
-                await updateItemAsDoneAsync(db, id);
-                await refetchItems();
-              }}
-            />
-          ))}
-        </View>
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionHeading}>Completed</Text>
-          {doneItems.map((item) => (
-            <Item
-              key={item.id}
-              item={item}
-              onPressItem={async (id) => {
-                await deleteItemAsync(db, id);
-                await refetchItems();
-              }}
-            />
-          ))}
         </View>
       </ScrollView>
     </View>
   );
 }
 
-function Item({
-  item,
-  onPressItem,
-}: {
-  item: ItemEntity;
-  onPressItem: (id) => void | Promise<void>;
-}) {
-  const { id, done, value } = item;
-  return (
-    <TouchableOpacity
-      onPress={() => onPressItem && onPressItem(id)}
-      style={[styles.item, done && styles.itemDone]}
-    >
-      <Text style={[styles.itemText, done && styles.itemTextDone]}>
-        {value}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
-//#endregion
-
-//#region Database Operations
-
-async function addItemAsync(db: SQLiteDatabase, text: string): Promise<void> {
-  if (text !== '') {
-    await db.runAsync(
-      'INSERT INTO items (done, value) VALUES (?, ?);',
-      false,
-      text
-    );
-  }
-}
-
-async function updateItemAsDoneAsync(
-  db: SQLiteDatabase,
-  id: number
-): Promise<void> {
-  await db.runAsync('UPDATE items SET done = ? WHERE id = ?;', true, id);
-}
-
-async function deleteItemAsync(db: SQLiteDatabase, id: number): Promise<void> {
-  await db.runAsync('DELETE FROM items WHERE id = ?;', id);
-}
-
-async function migrateDbIfNeeded(db: SQLiteDatabase) {
-  const DATABASE_VERSION = 1;
-  let { user_version: currentDbVersion } = await db.getFirstAsync<{
-    user_version: number;
-  }>('PRAGMA user_version');
-  if (currentDbVersion >= DATABASE_VERSION) {
-    return;
-  }
-  if (currentDbVersion === 0) {
-    await db.execAsync(`
-PRAGMA journal_mode = 'wal';
-CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY NOT NULL, done INT, value TEXT);
-`);
-    currentDbVersion = 1;
-  }
-  // if (currentDbVersion === 1) {
-  //   Add more migrations
-  // }
-  await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
-}
-
-//#endregion
-
-//#region Styles
-
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     flex: 1,
     paddingTop: 64,
   },
   heading: {
     fontSize: 20,
-    fontWeight: 'bold',
-    textAlign: 'center',
+    fontWeight: "bold",
+    textAlign: "center",
   },
   flexRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
   },
   input: {
-    borderColor: '#4630eb',
+    borderColor: "#4630eb",
     borderRadius: 4,
     borderWidth: 1,
     flex: 1,
@@ -206,7 +68,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   listArea: {
-    backgroundColor: '#f0f0f0',
+    backgroundColor: "#f0f0f0",
     flex: 1,
     paddingTop: 16,
   },
@@ -219,19 +81,19 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   item: {
-    backgroundColor: '#fff',
-    borderColor: '#000',
+    backgroundColor: "#fff",
+    borderColor: "#000",
     borderWidth: 1,
     padding: 8,
   },
   itemDone: {
-    backgroundColor: '#1c9963',
+    backgroundColor: "#1c9963",
   },
   itemText: {
-    color: '#000',
+    color: "#000",
   },
   itemTextDone: {
-    color: '#fff',
+    color: "#fff",
   },
 });
 

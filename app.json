@@ -3,5 +3,6 @@
     "expo-sqlite"
   ],
   "name": "expo-sqlite-web",
-  "slug": "expo-sqlite-web"
+  "slug": "expo-sqlite-web",
+  "platforms": ["web", "android", "ios"]
 }
